@@ -38,7 +38,7 @@ async function officerSignIn(page, base, username, password, dir) {
     await page.fill('[name=code]', totp(fs.readFileSync(secretFile, 'utf8').trim(), 1));
     await page.click('form button');
   }
-  await page.waitForURL((u) => !/\/(login|security)/.test(u.pathname));
+  await page.waitForURL((u) => !/^\/(login|login\/verify|security\/setup|security\/totp)$/.test(u.pathname));
 }
 
 module.exports = { totp, officerSignIn };

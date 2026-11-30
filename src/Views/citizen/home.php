@@ -5,6 +5,7 @@ $who = fn (array $r) => match ($r['actor_role']) {
     'DOCTOR' => 'Health worker, ' . ($r['actor_agency'] ?: 'hospital'),
     'STATE_AGENT' => 'State official, ' . ($r['actor_agency'] ?: 'state government'),
     'PUBLIC_VERIFIER' => 'Someone checking your digital ID',
+    'BORDER' => 'Immigration border desk',
     default => ucfirst(strtolower(str_replace('_', ' ', $r['actor_role']))) . ($r['actor_agency'] ? ', ' . $r['actor_agency'] : ''),
 };
 $fieldName = ['first_name' => 'first name', 'middle_name' => 'middle name', 'last_name' => 'last name', 'date_of_birth' => 'date of birth', 'phone' => 'phone number', 'name_order' => 'order of your names'];
@@ -70,6 +71,8 @@ $fieldName = ['first_name' => 'first name', 'middle_name' => 'middle name', 'las
     </table>
   </div>
 </section>
+
+<p class="hint">Stopped at a border after a case against you was resolved? <a href="/me/redress">Ask the court to lift the restriction</a>.</p>
 
 <section aria-labelledby="consents" id="consents">
   <h2 id="consents-h">Your choices</h2>

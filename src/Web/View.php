@@ -15,7 +15,11 @@ final class View
         $user = Auth::user();
         $csrf = Session::csrf();
         $flash = Session::flash();
-        extract($data, EXTR_SKIP);
+        $clash = array_intersect(array_keys($data), ['template', 'data', 'title', 'e', 't', 'user', 'csrf', 'flash', 'lang', 'content']);
+        if ($clash) {
+            throw new \LogicException('Template variable names reserved by the view: ' . implode(', ', $clash));
+        }
+        extract($data);
         ob_start();
         require CIS_ROOT . '/src/Views/' . $template . '.php';
         $content = ob_get_clean();

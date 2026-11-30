@@ -110,4 +110,28 @@ final class MeController
         $claims = $token ? IdCredential::verify($token) : null;
         echo View::render('citizen/id', ['token' => $token, 'claims' => $claims, 'error' => $error], 'Digital ID card');
     }
+
+    /** Ask the court to lift a travel restriction once a case is resolved. The person never sees flags themselves. */
+    public function redress(): void
+    {
+        $user = Auth::require(['CITIZEN'], 2);
+        $db = Database::get('identity');
+        $p = $db->prepare('SELECT trim(nin) FROM persons WHERE id = ?');
+        $p->execute([$user['person_id']]);
+        $nin = (string) $p->fetchColumn();
+        $error = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            Session::checkCsrf($_POST['csrf'] ?? null);
+            try {
+                \Cis\Security\SecurityService::submitRedress($nin, (string) ($_POST['statement'] ?? ''), (string) ($_POST['justice_reference'] ?? ''));
+                Session::flash('Your request has been sent to the court. You will see the decision here.');
+                Router::redirect('/me/redress');
+            } catch (\InvalidArgumentException $e) {
+                $error = $e->getMessage();
+            }
+        }
+        $r = Database::get('security')->prepare('SELECT submitted_at, status, decided_at, decision_note FROM redress_requests WHERE nin = ? ORDER BY submitted_at DESC');
+        $r->execute([$nin]);
+        echo View::render('citizen/redress', ['requests' => $r->fetchAll(), 'error' => $error, 'old' => $_POST], 'Travel restrictions');
+    }
 }

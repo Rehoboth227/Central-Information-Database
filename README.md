@@ -15,8 +15,8 @@ Design brief (research, decisions, standards, rollout): see `docs/architecture.m
 | 1 | Foundation: databases, roles, ledger, synthetic population, status page | Done |
 | 2 | Identity: offline enrolment, NIN/BVN import, mismatch queue, duplicate detection | Done |
 | 3 | Citizen portal, access log, signed QR ID, offline verification, strong sign-in, USSD | Done |
-| 4 | Doctor emergency view, court-referenced security lookups, travel flags | Next |
-| 5 | Anonymised statistics, Hausa / Yoruba / Igbo / Pidgin translations | Planned |
+| 4 | Doctor emergency view, court-referenced security lookups, travel flags | Done |
+| 5 | Anonymised statistics, Hausa / Yoruba / Igbo / Pidgin translations | Next |
 
 ## Stack
 
@@ -218,6 +218,43 @@ the same reply whether or not a record matched. `/ussd/` simulates a phone; `/de
 messages the pilot would send (development mode only). The pilot uses the fictional code `*000*1#`.
 
 **Status page** moved to `/admin/status`, for administrators only.
+
+## Step 4: health, security agencies, borders and the court
+
+`php bin/accounts.php demo` also creates `doctor.lagos`, `doctor.osun`, `officer.npf`, `officer.nis`,
+`border.lagos` and `judge.fct`. All officers sign in with password + second factor.
+
+**Doctors** (`/health`). A clinician opens a record by NIN or by the patient's digital ID, and must
+say why; the patient reads that reason in their access log. Access lasts 30 minutes.
+
+| Mode | Sees |
+|---|---|
+| Routine | Blood group, genotype, allergies, conditions, family to call; own facility's visits; other facilities' visits only if the patient allows hospital sharing |
+| Emergency (break-glass) | Everything above plus all past visits. Needs a reason of 10+ characters, texts the patient and is written to the ledger |
+
+Visits are stored as HL7 FHIR R4 `Encounter` resources, fingerprinted on the ledger. A new allergy
+is added straight to the emergency details.
+
+**Court** (`/court`). Judges issue orders that name one person, one agency (NPF, DSS, NIS, FRSC,
+EFCC) and one purpose (lookup, travel ban, watchlist, missing person), for at most a year. The court
+sees every order, how often it was used, the sealed log, the flags in force (with overdue reviews)
+and requests to lift restrictions. Revoking an order switches off its flags at once.
+
+**Security officers** (`/security`). A lookup needs an order for that person, for the officer's
+agency, for lookups, in force today; anything else is refused with the reason. Lookups go to the
+sealed log, never to the person's access log. Flags need an order of the matching kind, a review
+date and an end date no later than the order's. Only the agency that set a flag can remove it.
+
+**Border desk** (`/border`). Shows only *Clear* or *Refer to officer*. The traveller sees
+"Border check" in their access log whatever the result, so the log never reveals a flag; a match is
+also written to the sealed log for the agency and the court.
+
+**Redress** (`/me/redress`). A citizen who was stopped after their case was resolved can ask the
+court to lift restrictions, with a Justice Department reference. They never see the flags. If the
+court grants it, every flag in force on them is lifted.
+
+Database rules back this up: a flag or sealed-log entry cannot be stored without an existing court
+order, and the sealed log cannot be changed or deleted.
 
 ## Synthetic data
 

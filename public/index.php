@@ -14,7 +14,9 @@ require __DIR__ . '/../src/bootstrap.php';
 use Cis\Core\SystemStatus;
 use Cis\Web\Auth;
 use Cis\Web\EnrolmentController;
+use Cis\Web\HealthController;
 use Cis\Web\HttpError;
+use Cis\Web\SecurityController;
 use Cis\Web\MeController;
 use Cis\Web\PublicController;
 use Cis\Web\SignInController;
@@ -100,6 +102,25 @@ $router->get('/api/kit/config', fn () => $enrolment->config());
 $router->post('/api/enrolment/packets', fn () => $enrolment->receive());
 $router->get('/api/verify/keys', fn () => $public->verifyKeys());
 $router->get('/api/verify/status/(?<jti>[0-9a-f-]{36})', fn (string $jti) => $public->verifyStatus($jti));
+
+// Health, security, border and court.
+$health = new HealthController();
+$security = new SecurityController();
+$router->get('/health', fn () => $health->search());
+$router->post('/health/open', fn () => $health->open());
+$router->get('/health/patient', fn () => $health->patient());
+$router->post('/health/patient', fn () => $health->patient());
+$router->post('/health/close', fn () => $health->close());
+$router->get('/security', fn () => $security->home());
+$router->post('/security/lookup', fn () => $security->lookup());
+$router->post('/security/flags', fn () => $security->createFlag());
+$router->post('/security/flags/(?<id>[0-9a-f-]{36})/remove', fn (string $id) => $security->removeFlag($id));
+$router->get('/border', fn () => $security->border());
+$router->post('/border', fn () => $security->border());
+$router->get('/court', fn () => $security->court());
+$router->post('/court', fn () => $security->court());
+$router->get('/me/redress', fn () => $me->redress());
+$router->post('/me/redress', fn () => $me->redress());
 
 // Basic phones and pilot tools.
 $router->post('/api/ussd', fn () => $public->ussd());

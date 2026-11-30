@@ -31,6 +31,12 @@ switch ($argv[1] ?? '') {
             ['registrar.fct', 'REGISTRAR', 'fct', 'FCT Registrar', 'NIMC FCT'],
             ['registrar.fed', 'REGISTRAR', 'fed', 'Federal Registrar', 'NIMC Headquarters'],
             ['admin', 'ADMIN', 'fed', 'System Administrator', 'NIMC Headquarters'],
+            ['doctor.lagos', 'DOCTOR', 'lagos', 'Dr Pilot Lagos', 'Pilot Clinic Ikeja'],
+            ['doctor.osun', 'DOCTOR', 'osun', 'Dr Pilot Osun', 'Pilot Clinic Osogbo'],
+            ['officer.npf', 'SECURITY', 'fed', 'Police Officer (pilot)', 'NPF'],
+            ['officer.nis', 'SECURITY', 'fed', 'Immigration Officer (pilot)', 'NIS'],
+            ['border.lagos', 'BORDER', 'lagos', 'Border Desk Lagos Airport (pilot)', 'NIS'],
+            ['judge.fct', 'COURT', 'fed', 'Judge (pilot)', 'Federal High Court (pilot)'],
         ] as [$u, $role, $node, $name, $agency]) {
             $password = rtrim(strtr(base64_encode(random_bytes(12)), '+/', 'xy'), '=');
             if ($create($u, $role, $node, $name, $agency, $password)) {

@@ -137,3 +137,14 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 }
 .video { width: 100%; max-width: 480px; border-radius: 8px; margin-top: 12px; background: #000; }
 .link-btn { background: none; border: 0; color: var(--brand); text-decoration: underline; cursor: pointer; font: inherit; padding: 0 4px; }
+
+/* Step 4 */
+.spread { justify-content: space-between; }
+.emergency { border-left: 4px solid var(--bad); }
+dd.alert { color: var(--bad); font-weight: 700; }
+.verdict-clear { font-size: 28px; font-weight: 800; color: var(--good); margin: 0; }
+.verdict-refer { font-size: 28px; font-weight: 800; color: var(--bad); margin: 0; }
+.inline-form { display: flex; gap: 6px; flex-wrap: wrap; }
+.inline-form input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 120px; background: var(--surface); color: var(--text); }
+.inline-form button.secondary { min-height: 36px; padding: 4px 12px; }
+blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--muted); }

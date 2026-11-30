@@ -19,9 +19,12 @@
           <a href="/security/setup">Sign-in security</a>
         <?php elseif ($user): ?>
           <?php if ($user['role'] === 'ADMIN'): ?><a href="/admin/status">System status</a><?php endif; ?>
-          <a href="/registrar">Registrar</a>
-          <a href="/kit/">Enrolment kit</a>
-          <a href="/security/setup">Security</a>
+          <?php if (in_array($user['role'], ['REGISTRAR', 'ADMIN'], true)): ?><a href="/registrar">Registrar</a><a href="/kit/">Enrolment kit</a><?php endif; ?>
+          <?php if ($user['role'] === 'DOCTOR'): ?><a href="/health">Patients</a><?php endif; ?>
+          <?php if ($user['role'] === 'SECURITY'): ?><a href="/security">Lookups and flags</a><?php endif; ?>
+          <?php if ($user['role'] === 'BORDER'): ?><a href="/border">Border check</a><?php endif; ?>
+          <?php if ($user['role'] === 'COURT'): ?><a href="/court">Court</a><?php endif; ?>
+          <a href="/security/setup">Sign-in security</a>
         <?php endif; ?>
         <a href="/verify/">Verify an ID</a>
         <?php if ($user): ?>

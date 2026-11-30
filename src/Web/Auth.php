@@ -141,6 +141,10 @@ final class Auth
         return match ($user['role']) {
             'CITIZEN' => '/me',
             'ADMIN' => '/admin/status',
+            'DOCTOR' => '/health',
+            'SECURITY' => '/security',
+            'BORDER' => '/border',
+            'COURT' => '/court',
             default => '/registrar',
         };
     }
