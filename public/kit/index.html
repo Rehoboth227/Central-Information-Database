@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enrolment kit · Nigeria Unified Identity Platform</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="/">Nigeria Unified Identity Platform</a>
+      <nav aria-label="Kit status">
+        <span id="net" class="netpill">Checking connection…</span>
+        <span id="who" class="who"></span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1>Enrolment kit</h1>
+    <p class="lead">Works without internet. Each record is sealed on this device the moment you save it, and only the territory's data centre can open it.</p>
+
+    <p id="setup" class="banner bad" hidden>This kit has not downloaded the territory keys yet. Connect to the network once and reload this page.</p>
+
+    <form id="enrol" class="form" novalidate hidden>
+      <label>Territory
+        <select id="node" name="node" required></select>
+      </label>
+
+      <fieldset>
+        <legend>Person</legend>
+        <label>First name <input name="first_name" required maxlength="60" autocomplete="off"></label>
+        <label>Middle name <span class="hint">optional</span> <input name="middle_name" maxlength="60" autocomplete="off"></label>
+        <label>Last name (surname) <input name="last_name" required maxlength="60" autocomplete="off"></label>
+        <label>Date of birth <input name="date_of_birth" type="date" required></label>
+        <div role="radiogroup" aria-label="Sex" class="row">
+          <label class="choice"><input type="radio" name="sex" value="F" required> Female</label>
+          <label class="choice"><input type="radio" name="sex" value="M"> Male</label>
+        </div>
+        <label>State of origin <select name="birth_state" id="birth_state" required></select></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Address</legend>
+        <label>Local government area <select name="lga" id="lga" required></select></label>
+        <label>House number and street <input name="street" maxlength="120" autocomplete="off"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contact</legend>
+        <label>Phone <span class="hint">+234 and 10 digits</span> <input name="phone" inputmode="tel" pattern="\+234[0-9]{10}" placeholder="+2348031234567" autocomplete="off"></label>
+        <label>Email <span class="hint">optional</span> <input name="email" type="email" autocomplete="off"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Parents <span class="hint">for children, if known</span></legend>
+        <label>Father's NIN <input name="father_nin" inputmode="numeric" pattern="[1-9][0-9]{10}" maxlength="11" autocomplete="off"></label>
+        <label>Mother's NIN <input name="mother_nin" inputmode="numeric" pattern="[1-9][0-9]{10}" maxlength="11" autocomplete="off"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fingerprints</legend>
+        <p class="hint">Pilot: the scanner is simulated and produces a template reference.</p>
+        <button type="button" id="capture" class="secondary">Capture fingerprints</button>
+        <p id="captured" class="hint" aria-live="polite"></p>
+        <input type="hidden" name="biometric_ref" id="biometric_ref">
+        <label class="choice"><input type="checkbox" id="no_prints"> No usable fingerprints (child under 5, or injury)</label>
+        <details>
+          <summary>Testing: reuse an existing template</summary>
+          <label>Template reference <input id="bio_override" placeholder="BIO-00000001" autocomplete="off"></label>
+        </details>
+      </fieldset>
+
+      <fieldset>
+        <legend>Optional questions</legend>
+        <p class="hint">The person may skip these. Answers are encrypted and only ever published as anonymous totals.</p>
+        <label>Religion <select name="religion" id="religion"><option value="">Prefer not to say</option></select></label>
+        <label class="choice"><input type="checkbox" name="religion_in_stats"> Count my religion in national statistics (anonymously)</label>
+        <label>Monthly income <select name="income_bracket" id="income_bracket"><option value="">Prefer not to say</option></select></label>
+      </fieldset>
+
+      <label class="choice consent"><input type="checkbox" name="consent" required> The person agreed to be enrolled and was told how their data is used and who can see it.</label>
+      <p id="form-error" class="banner bad" role="alert" hidden></p>
+      <button class="primary">Seal and save</button>
+    </form>
+
+    <section id="slip" class="card slip" hidden aria-labelledby="slip-h">
+      <h2 id="slip-h">Enrolment slip</h2>
+      <dl>
+        <dt>Reference</dt><dd id="slip-ref" class="mono big-ref"></dd>
+        <dt>Name</dt><dd id="slip-name"></dd>
+        <dt>Captured</dt><dd id="slip-time"></dd>
+      </dl>
+      <p>Keep this slip. The NIN is issued once the record reaches the data centre and passes the duplicate check.</p>
+      <div class="row">
+        <button type="button" id="print" class="secondary">Print slip</button>
+        <button type="button" id="next" class="primary">Next person</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="queue-h">
+      <h2 id="queue-h">Waiting to upload <span id="queue-count" class="pill">0</span></h2>
+      <p class="hint">Sealed records stay on this device until they reach the data centre. Nobody can read them here.</p>
+      <ul id="queue" class="queue"></ul>
+      <button type="button" id="upload" class="primary">Upload now</button>
+      <p id="upload-msg" class="hint" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="/kit/kit.js" defer></script>
+</body>
+</html>
