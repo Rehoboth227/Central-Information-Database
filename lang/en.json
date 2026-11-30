@@ -1,0 +1,20 @@
+{
+  "app.name": "Nigeria Unified Identity Platform",
+  "app.pilot": "Pilot: Lagos, Osun and FCT — synthetic data only",
+  "status.title": "System status",
+  "status.lead": "Health of every agency database and ledger node in the pilot.",
+  "status.databases": "Agency databases",
+  "status.ledger": "Ledger nodes",
+  "status.online": "Online",
+  "status.offline": "Offline",
+  "status.height": "Height",
+  "status.head": "Head hash",
+  "status.verified": "Chain verified",
+  "status.broken": "Chain broken",
+  "status.in_sync": "All nodes agree on the same head",
+  "status.out_of_sync": "Some nodes are behind — run: php bin/ledger.php sync",
+  "status.tables": "Tables",
+  "status.rows": "Rows",
+  "status.notice": "All people in this pilot are fictitious. No real NIN or BVN data is used.",
+  "status.tampered": "Tampering detected on: {nodes}. Investigate, then restore those ledgers from a healthy node."
+}
