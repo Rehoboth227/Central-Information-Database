@@ -8,6 +8,7 @@
 // It changes data (enrols two people, resolves one mismatch, decides one duplicate),
 // so run it against a development database only.
 const { chromium } = require('playwright');
+const { officerSignIn } = require('./helpers');
 const [,, base, password, out] = process.argv;
 const log = (...a) => console.log(...a);
 (async () => {
@@ -65,11 +66,7 @@ const log = (...a) => console.log(...a);
 
   // 4. Back online, sign in, upload.
   await ctx.setOffline(false);
-  await page.goto(base + '/login');
-  await page.fill('[name=username]', 'registrar.lagos');
-  await page.fill('[name=password]', password);
-  await page.click('button.primary');
-  await page.waitForURL('**/registrar');
+  await officerSignIn(page, base, 'registrar.lagos', password, out);
   await page.goto(base + '/kit/');
   await page.waitForFunction(() => /uploaded|Nothing to upload/.test(document.getElementById('upload-msg').textContent), null, { timeout: 10000 });
   log('after upload:', await page.textContent('#upload-msg'));

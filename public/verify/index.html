@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify an ID · Nigeria Unified Identity Platform</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="/">Nigeria Unified Identity Platform</a>
+      <nav aria-label="Verifier status"><span id="net" class="netpill">Checking connection…</span></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Verify a digital ID</h1>
+    <p class="lead">Scan the QR code on the card. The signature is checked on this device, so it works without internet. When online, it also checks that the card has not been cancelled.</p>
+    <p id="setup" class="banner bad" hidden>This verifier has not downloaded the issuer's public key yet. Connect once and reload.</p>
+
+    <section class="card">
+      <div class="row">
+        <button type="button" id="scan" class="primary">Scan with camera</button>
+        <button type="button" id="stop" class="secondary" hidden>Stop camera</button>
+      </div>
+      <video id="video" playsinline muted hidden class="video"></video>
+      <canvas id="canvas" hidden></canvas>
+      <details>
+        <summary>No camera? Paste the code</summary>
+        <form id="paste" class="form">
+          <label>Card code <textarea id="token" rows="4" class="mono token" autocomplete="off"></textarea></label>
+          <button class="secondary">Check</button>
+        </form>
+      </details>
+    </section>
+
+    <section id="result" class="card result" hidden aria-live="polite">
+      <h2 id="verdict" class="h3"></h2>
+      <p id="reason"></p>
+      <dl id="details" hidden>
+        <dt>Name</dt><dd id="r-name"></dd>
+        <dt>Date of birth</dt><dd id="r-dob"></dd>
+        <dt>Sex</dt><dd id="r-sex"></dd>
+        <dt>State</dt><dd id="r-state"></dd>
+        <dt>NIN</dt><dd><span id="r-nin" class="mono"></span> <button type="button" id="reveal" class="link-btn">Show</button></dd>
+        <dt>Valid until</dt><dd id="r-exp"></dd>
+        <dt>Cancelled?</dt><dd id="r-status"></dd>
+      </dl>
+      <p class="hint">Compare the name and date of birth with the person in front of you. The card holds no photo in this pilot.</p>
+    </section>
+  </main>
+  <script src="/assets/vendor/jsqr-1.4.0.js" defer></script>
+  <script src="/verify/verify.js" defer></script>
+</body>
+</html>

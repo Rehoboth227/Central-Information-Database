@@ -152,6 +152,9 @@ final class Review
                 $db->prepare("UPDATE persons SET status = 'merged', merged_into = ?, record_hash = ? WHERE id = ?")
                     ->execute([$master['id'], $mergedHash, $merged['id']]);
                 $db->prepare('UPDATE bvn_links SET person_id = ? WHERE person_id = ?')->execute([$master['id'], $merged['id']]);
+                // Digital ID cards of the retired record stop being valid at once.
+                $db->prepare("UPDATE id_credentials SET revoked_at = now(), reason = 'Record merged into another' WHERE person_id = ? AND revoked_at IS NULL")
+                    ->execute([$merged['id']]);
                 $db->prepare("UPDATE duplicate_candidates SET status = 'CONFIRMED_DUPLICATE', master_person = ?, reviewed_by = ?, reviewed_at = now(), reason = reason || ' | ' || ? WHERE id = ?")
                     ->execute([$master['id'], $this->officer['username'], $evidence, $id]);
                 // Other open cases involving the retired record no longer need a decision.

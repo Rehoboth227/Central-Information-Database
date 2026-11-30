@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>USSD simulator · Nigeria Unified Identity Platform</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header class="masthead"><div class="wrap"><a class="brand" href="/">Nigeria Unified Identity Platform</a><nav><a href="/dev/sms">SMS inbox</a></nav></div></header>
+  <main class="wrap">
+    <h1>USSD simulator</h1>
+    <p class="lead">What a person with a basic phone sees after dialling the pilot code *000*1#. Pilot only: in production a mobile network calls the same service.</p>
+    <label class="stack narrow">Phone number of the caller <input id="phone" value="+2348031234567" inputmode="tel"></label>
+    <div class="phone">
+      <div id="screen" class="screen" aria-live="polite">Dial the pilot code to start.</div>
+      <input id="reply" aria-label="Reply" inputmode="numeric" placeholder="Type a reply" autocomplete="off">
+      <div class="keys">
+        <button type="button" id="send" class="send">Dial / Send</button>
+        <button type="button" id="end" class="end">End</button>
+      </div>
+    </div>
+  </main>
+  <script src="/ussd/ussd.js" defer></script>
+</body>
+</html>

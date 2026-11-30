@@ -14,8 +14,8 @@ Design brief (research, decisions, standards, rollout): see `docs/architecture.m
 |---|---|---|
 | 1 | Foundation: databases, roles, ledger, synthetic population, status page | Done |
 | 2 | Identity: offline enrolment, NIN/BVN import, mismatch queue, duplicate detection | Done |
-| 3 | Citizen portal, access log, signed QR ID, offline verification | Next |
-| 4 | Doctor emergency view, court-referenced security lookups, travel flags | Planned |
+| 3 | Citizen portal, access log, signed QR ID, offline verification, strong sign-in, USSD | Done |
+| 4 | Doctor emergency view, court-referenced security lookups, travel flags | Next |
 | 5 | Anonymised statistics, Hausa / Yoruba / Igbo / Pidgin translations | Planned |
 
 ## Stack
@@ -76,7 +76,8 @@ Create demo registrar accounts (passwords are written to `storage/demo-accounts.
 php bin/accounts.php demo
 ```
 
-Run the tests and open the status page at http://localhost:8080:
+Run the tests and start the site at http://localhost:8080 (use `localhost`, not `127.0.0.1`:
+browsers refuse passkeys on IP addresses):
 
 ```bash
 php tests/run.php
@@ -85,6 +86,8 @@ php tests/run.php
 ```bash
 php -S localhost:8080 -t public public/index.php
 ```
+
+Browser end-to-end tests (Node.js with Playwright) are in `tests/browser/`; each file says how to run it.
 
 ## Layout
 
@@ -174,6 +177,47 @@ Web Crypto needs HTTPS (or localhost).
 **Registrar screens** (`/registrar`). Sign-in with lockout after 5 failures, 15-minute idle sign-out,
 CSRF tokens on every form. Registrars see only their own territory; federal registrars see all.
 Every record a registrar opens is written to that person's access log.
+
+## Step 3: citizens, sign-in, digital ID
+
+**Sign-in levels** (NIST SP 800-63):
+
+| Level | Who | How | Allows |
+|---|---|---|---|
+| 1 | Citizen | NIN + date of birth + 6-digit SMS code | Record status; adding a stronger factor |
+| 2 | Citizen | SMS code + passkey or authenticator app | Full record, access log, consents, digital ID |
+| 3 | Officer | Password + passkey or authenticator app | Registrar and agency screens |
+
+Officers cannot get past the second-factor setup on first sign-in. Passkeys (WebAuthn, ES256, user
+verification required) and authenticator codes (RFC 6238, single use) are verified in plain PHP,
+including a CBOR decoder for the authenticator's data. SMS codes expire after 5 minutes, allow 5
+attempts and 3 requests per 15 minutes; only a keyed hash is stored. Adding a factor sends an SMS to
+the registered phone and is written to the ledger, so a SIM-swap attacker cannot add one silently.
+In production the first strong factor should be added at an enrolment centre or with a one-time
+activation code printed on the slip.
+
+**Citizen portal** (`/me`). The person's full identity record, linked BVN and health summary
+(fetched from the health database like any other agency would), whether optional answers were given
+(never the answers), and **every access to their record**: who, when and why. Security-agency
+lookups under a court order go to the sealed log instead and are not shown. Consents for bank,
+hospital and mobile-network verification can be granted or withdrawn; every change goes on the ledger.
+
+**Digital ID card** (`/me/id`). A W3C Verifiable Credential in compact JWT form, signed ES256 by
+the issuer key, shown as a QR code and printable. A new card cancels earlier ones; merging a record
+cancels the retired record's cards.
+
+**Verifier** (`/verify/`). For banks, hospitals and officers. Works offline after one visit: it
+scans the QR code with the camera (or takes pasted text), checks the signature on the device with
+Web Crypto, and when online also checks that the card has not been cancelled. That online check
+sends only the card's id, and the person sees it in their access log.
+
+**Basic phones.** A USSD service (`POST /api/ussd`, the usual aggregator format) lets anyone check
+an enrolment by its slip reference, get their NIN by SMS, or get a summary of who viewed their
+record. Answers about a person only ever go by SMS to the phone on the record, and the menu gives
+the same reply whether or not a record matched. `/ussd/` simulates a phone; `/dev/sms` shows the
+messages the pilot would send (development mode only). The pilot uses the fictional code `*000*1#`.
+
+**Status page** moved to `/admin/status`, for administrators only.
 
 ## Synthetic data
 

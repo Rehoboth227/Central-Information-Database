@@ -51,6 +51,19 @@ final class NodeKeys
             $created[] = $node . ' (encryption)';
         }
         file_put_contents(self::dir() . '/public-enc-keys.json', json_encode($jwks, JSON_PRETTY_PRINT) . "\n");
+
+        // Issuer key for digital ID cards (ES256). Verifiers check cards offline with its public half.
+        if (!is_file(self::dir() . '/issuer.pem')) {
+            $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+            openssl_pkey_export($key, $out);
+            file_put_contents(self::dir() . '/issuer.pem', $out);
+            chmod(self::dir() . '/issuer.pem', 0600);
+            $ec = openssl_pkey_get_details($key)['ec'];
+            $jwk = ['kty' => 'EC', 'crv' => 'P-256', 'x' => self::b64url(str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)), 'y' => self::b64url(str_pad($ec['y'], 32, "\0", STR_PAD_LEFT))];
+            $kid = 'ng-id-issuer-' . substr(hash('sha256', json_encode($jwk)), 0, 8);
+            file_put_contents(self::dir() . '/issuer.json', json_encode(['kid' => $kid, 'jwk' => $jwk + ['kid' => $kid, 'alg' => 'ES256', 'use' => 'sig']], JSON_PRETTY_PRINT) . "\n");
+            $created[] = 'issuer';
+        }
         return $created;
     }
 

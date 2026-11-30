@@ -17,6 +17,7 @@ final class EnrolmentController
     public function session(): void
     {
         $u = Auth::user();
+        $u = $u !== null && $u['role'] !== 'CITIZEN' && ($u['level'] ?? 0) >= 3 ? $u : null;
         Router::json(['signed_in' => $u !== null, 'user' => $u ? ['name' => $u['name'], 'node' => $u['node'], 'role' => $u['role']] : null, 'csrf' => Session::csrf()]);
     }
 
