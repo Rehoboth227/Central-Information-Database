@@ -1,21 +1,5 @@
-<?php /** @var array $status @var callable $t @var callable $e @var string $lang */ ?>
-<!doctype html>
-<html lang="<?= $e($lang) ?>">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= $t('status.title') ?> · <?= $t('app.name') ?></title>
-  <link rel="stylesheet" href="/assets/css/app.css">
-</head>
-<body>
-  <header class="masthead">
-    <div class="wrap">
-      <p class="brand"><?= $t('app.name') ?></p>
-      <p class="pilot"><?= $t('app.pilot') ?></p>
-    </div>
-  </header>
-  <main class="wrap">
-    <h1><?= $t('status.title') ?></h1>
+<?php /** @var array $status @var callable $t @var callable $e */ ?>
+<h1><?= $t('status.title') ?></h1>
     <p class="lead"><?= $t('status.lead') ?></p>
 
     <section aria-labelledby="ledger-h">
@@ -60,9 +44,4 @@
         <?php endforeach; ?>
       </div>
     </section>
-
-    <p class="notice"><?= $t('status.notice') ?></p>
-  </main>
-  <script src="/assets/js/app.js" defer></script>
-</body>
-</html>
+<script src="/assets/js/app.js" defer></script>

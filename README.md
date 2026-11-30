@@ -13,8 +13,8 @@ Design brief (research, decisions, standards, rollout): see `docs/architecture.m
 | Step | Scope | State |
 |---|---|---|
 | 1 | Foundation: databases, roles, ledger, synthetic population, status page | Done |
-| 2 | Identity: offline enrolment, NIN/BVN import, mismatch queue, duplicate detection | Next |
-| 3 | Citizen portal, access log, signed QR ID, offline verification | Planned |
+| 2 | Identity: offline enrolment, NIN/BVN import, mismatch queue, duplicate detection | Done |
+| 3 | Citizen portal, access log, signed QR ID, offline verification | Next |
 | 4 | Doctor emergency view, court-referenced security lookups, travel flags | Planned |
 | 5 | Anonymised statistics, Hausa / Yoruba / Igbo / Pidgin translations | Planned |
 
@@ -56,6 +56,26 @@ php bin/ledger.php genesis
 php bin/generate.php
 ```
 
+Import the extracts, reconcile BVN records, find duplicates and score the result:
+
+```bash
+php bin/import.php
+```
+
+```bash
+php bin/dedupe.php
+```
+
+```bash
+php bin/score.php
+```
+
+Create demo registrar accounts (passwords are written to `storage/demo-accounts.txt`):
+
+```bash
+php bin/accounts.php demo
+```
+
 Run the tests and open the status page at http://localhost:8080:
 
 ```bash
@@ -69,7 +89,7 @@ php -S localhost:8080 -t public public/index.php
 ## Layout
 
 ```
-bin/            command-line tools (setup, keys, ledger, generate)
+bin/            command-line tools (setup, keys, ledger, generate, import, dedupe, score, accounts)
 database/schema one SQL file per agency database, plus node.sql for ledger nodes
 lang/           interface text; en.json is the base, other languages fall back to it
 public/         web root: index.php front controller, CSS, JS
@@ -78,7 +98,11 @@ src/Ledger      signed hash-chain ledger: blocks, node keys, replication, verifi
 src/Seed        synthetic population generator (Lagos, Osun, FCT)
 src/Views       page templates
 storage/        keys, generated data and logs (never committed)
-tests/          dependency-free test runner and tests
+src/Identity    import, BVN reconciliation, duplicate detection, registrar decisions
+src/Enrolment   sealed packets and their processing into NINs
+src/Web         router, sessions, sign-in, controllers
+public/kit      offline enrolment kit (HTML, JS, service worker)
+tests/          dependency-free test runner and tests; tests/browser has the Playwright end-to-end test
 ```
 
 ## Databases
@@ -106,6 +130,50 @@ anything, and cannot update append-only tables (ledger, access logs, provenance,
 In the pilot all node keys sit in `storage/keys` on one machine. In production each node's key
 stays in that node's own hardware security module, and the hash chain can be replaced by
 Hyperledger Fabric without changing the code that calls `Ledger::append()`.
+
+## Step 2: identity
+
+**Import.** `bin/import.php` loads each territory's NIMC, health and sensitive-attribute files and
+reconciles BVN records. Each file is one batch: loaded in a single transaction, fingerprinted with
+a Merkle root of its record hashes, and anchored on the ledger. Any single record can later be proven
+to belong to its batch. A file that was already imported is refused. Religion and income are
+encrypted per person before they reach the database.
+
+**Mismatches.** Each BVN record is compared with the NIMC record for the same NIN. Matches are linked
+and verified; differences go to the mismatch queue, classified as name spelling, name order, date of
+birth or phone. A registrar must record which value is right and what evidence they checked.
+The decision updates the record, its provenance and its hash, and is written to the ledger.
+
+**Duplicates.** `bin/dedupe.php` looks for one person registered under two NINs:
+fingerprint matches (through a `BiometricMatcher` interface; the pilot simulates the ABIS) and
+look-alike names with the same birth date (for people without usable fingerprints).
+Nothing is merged automatically. A registrar confirms or dismisses each case; a merge retires one
+record, which keeps its NIN reserved and points to the record that was kept.
+
+**Results on the synthetic data** (`bin/score.php`):
+
+| Check | Planted | Flagged | Caught |
+|---|---|---|---|
+| BVN mismatches | 272 | 272 | 272, all classified correctly |
+| Duplicates by fingerprint | 110 | 110 | 110 |
+| Duplicates by name and birth date alone | 110 | – | 110 (if no fingerprints existed) |
+
+Fingerprint matching is exact here because the pilot's templates are references, not real prints;
+a real ABIS will produce scores and some borderline cases. The look-alike check also flags a few
+young children who share a name and birthday with another child; that is what registrar review is for.
+
+**Offline enrolment kit** (`/kit/`). A page that keeps working with no network (service worker).
+Each record is sealed in the browser the moment it is saved: ECDH P-256 with the territory node's
+public key, HKDF-SHA256, AES-256-GCM, with the packet id, kit id, node and capture time bound to the
+ciphertext. Only sealed packets are stored on the device, so a lost laptop reveals nothing. The
+person gets a slip with a reference. When the network returns and an officer is signed in, packets
+upload; processing then issues a NIN, refuses a second NIN when fingerprints are already on file, or
+issues a provisional NIN and opens a review case when the person looks like an existing record.
+Web Crypto needs HTTPS (or localhost).
+
+**Registrar screens** (`/registrar`). Sign-in with lockout after 5 failures, 15-minute idle sign-out,
+CSRF tokens on every form. Registrars see only their own territory; federal registrars see all.
+Every record a registrar opens is written to that person's access log.
 
 ## Synthetic data
 

@@ -58,6 +58,21 @@ foreach (Database::catalogue() as $name => [$db, $role, $passwordKey]) {
         echo "exists  {$db}\n";
     }
 
+    // Versioned migrations: database/migrations/<schema>/NNN_description.sql
+    $schema = str_starts_with($name, 'node:') ? 'node' : $name;
+    $current = (int) $pdo->query('SELECT max(version) FROM schema_version')->fetchColumn();
+    foreach (glob(CIS_ROOT . "/database/migrations/{$schema}/*.sql") ?: [] as $migration) {
+        $version = (int) basename($migration);
+        if ($version <= $current) {
+            continue;
+        }
+        $pdo->beginTransaction();
+        $pdo->exec((string) file_get_contents($migration));
+        $pdo->prepare('INSERT INTO schema_version (version) VALUES (?)')->execute([$version]);
+        $pdo->commit();
+        echo "  migrated {$db} to version {$version} (" . basename($migration) . ")\n";
+    }
+
     // Least privilege: read, insert and update only. No DELETE anywhere,
     // and no UPDATE on append-only tables.
     $pdo->exec('REVOKE CREATE ON SCHEMA public FROM PUBLIC');

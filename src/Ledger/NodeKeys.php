@@ -33,7 +33,57 @@ final class NodeKeys
             $created[] = $node;
         }
         file_put_contents(self::dir() . '/public-keys.json', json_encode($public, JSON_PRETTY_PRINT) . "\n");
+
+        // P-256 encryption keys: enrolment kits seal packets to a node's public key
+        // (Web Crypto ECDH + AES-GCM), so only that node can open them.
+        $jwks = self::encryptionJwks();
+        foreach (Nodes::all() as $node) {
+            $pem = self::dir() . '/' . $node . '.enc.pem';
+            if (is_file($pem)) {
+                continue;
+            }
+            $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+            openssl_pkey_export($key, $out);
+            file_put_contents($pem, $out);
+            chmod($pem, 0600);
+            $ec = openssl_pkey_get_details($key)['ec'];
+            $jwks[$node] = ['kty' => 'EC', 'crv' => 'P-256', 'x' => self::b64url(str_pad($ec['x'], 32, "\0", STR_PAD_LEFT)), 'y' => self::b64url(str_pad($ec['y'], 32, "\0", STR_PAD_LEFT))];
+            $created[] = $node . ' (encryption)';
+        }
+        file_put_contents(self::dir() . '/public-enc-keys.json', json_encode($jwks, JSON_PRETTY_PRINT) . "\n");
         return $created;
+    }
+
+    /** @return array<string,array{kty:string,crv:string,x:string,y:string}> node => public JWK */
+    public static function encryptionJwks(): array
+    {
+        $file = self::dir() . '/public-enc-keys.json';
+        return is_file($file) ? json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR) : [];
+    }
+
+    public static function encryptionPrivateKey(string $node): \OpenSSLAsymmetricKey
+    {
+        Nodes::assertValid($node);
+        $pem = @file_get_contents(self::dir() . '/' . $node . '.enc.pem');
+        $key = $pem === false ? false : openssl_pkey_get_private($pem);
+        if ($key === false) {
+            throw new \RuntimeException("No encryption key for node {$node}. Run: php bin/keys.php init");
+        }
+        return $key;
+    }
+
+    public static function b64url(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    }
+
+    public static function b64urlDecode(string $text): string
+    {
+        $raw = base64_decode(strtr($text, '-_', '+/'), true);
+        if ($raw === false) {
+            throw new \InvalidArgumentException('Invalid base64url text');
+        }
+        return $raw;
     }
 
     public static function sign(string $node, string $message): string

@@ -5,3 +5,4 @@ storage/logs/*
 !storage/**/.gitkeep
 /vendor/
 .DS_Store
+storage/demo-accounts.txt
