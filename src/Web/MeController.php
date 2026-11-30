@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Cis\Web;
 
 use Cis\Core\Database;
+use Cis\Core\Lang;
 use Cis\Credential\IdCredential;
 use Cis\Ledger\Ledger;
 
@@ -90,7 +91,7 @@ final class MeController
             Ledger::append('CONSENT_CHANGED', $node, ['changes' => array_map(fn ($v) => $v ? 'granted' : 'withdrawn', $changes)], $nin);
         }
         $db->commit();
-        Session::flash($changes ? 'Your choices are saved.' : 'Nothing changed.');
+        Session::flash(Lang::t($changes ? 'me.saved' : 'me.unchanged'));
         Router::redirect('/me#consents');
     }
 
@@ -124,7 +125,7 @@ final class MeController
             Session::checkCsrf($_POST['csrf'] ?? null);
             try {
                 \Cis\Security\SecurityService::submitRedress($nin, (string) ($_POST['statement'] ?? ''), (string) ($_POST['justice_reference'] ?? ''));
-                Session::flash('Your request has been sent to the court. You will see the decision here.');
+                Session::flash(Lang::t('redress.sent'));
                 Router::redirect('/me/redress');
             } catch (\InvalidArgumentException $e) {
                 $error = $e->getMessage();

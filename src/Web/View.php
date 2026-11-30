@@ -9,7 +9,7 @@ final class View
 {
     public static function render(string $template, array $data = [], string $title = ''): string
     {
-        $lang = 'en';
+        $lang = Lang::current();
         $e = static fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES);
         $t = static fn (string $key, array $vars = []): string => htmlspecialchars(Lang::t($key, $vars, $lang), ENT_QUOTES);
         $user = Auth::user();

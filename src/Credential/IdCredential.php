@@ -35,7 +35,7 @@ final class IdCredential
         $stmt->execute([$personId]);
         $p = $stmt->fetch() ?: throw new \RuntimeException('Person not found.');
         if ($p['status'] !== 'active') {
-            throw new \InvalidArgumentException('A digital ID can only be issued once the record is active (not provisional, merged or closed).');
+            throw new \InvalidArgumentException(\Cis\Core\Lang::t('id.err.inactive'));
         }
         $jti = $db->query('SELECT gen_random_uuid()')->fetchColumn();
         $now = time();

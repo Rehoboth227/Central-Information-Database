@@ -8,6 +8,7 @@ use Cis\Auth\Sms;
 use Cis\Auth\Totp;
 use Cis\Auth\WebAuthn;
 use Cis\Core\Database;
+use Cis\Core\Lang;
 use Cis\Identity\Validate;
 use Cis\Ledger\Ledger;
 
@@ -54,7 +55,7 @@ final class SignInController
         $dob = (string) ($_POST['dob'] ?? '');
         $error = null;
         if (Validate::nin($nin) !== null || Validate::date($dob) !== null) {
-            $error = 'Enter your 11-digit NIN and your date of birth.';
+            $error = Lang::t('signin.err.format');
         } else {
             $db = Database::get('identity');
             $s = $db->prepare("SELECT id, first_name, last_name, phone, home_node FROM persons
@@ -62,12 +63,12 @@ final class SignInController
             $s->execute([$nin, $dob]);
             $person = $s->fetch();
             if (!$person || !$person['phone']) {
-                $error = 'We could not match those details to a record with a phone number. Check them, or visit an enrolment centre.';
+                $error = Lang::t('signin.err.nomatch');
             } else {
                 try {
                     $account = $this->citizenAccount($person, $nin);
                     [$challenge, $code] = Otp::issue($person['id'], 'CITIZEN_SIGN_IN');
-                    Sms::send($person['phone'], "Your Nigeria ID sign-in code is {$code}. It expires in 5 minutes. Never share it with anyone, including officials.");
+                    Sms::send($person['phone'], Lang::t('sms.otp', ['code' => $code]));
                     Auth::setPending($account, 'otp', 1, ['otp' => $challenge, 'phone' => Sms::mask($person['phone'])]);
                     Router::redirect('/citizen/code');
                 } catch (\InvalidArgumentException $e) {
@@ -117,7 +118,7 @@ final class SignInController
                 Router::redirect(Auth::home($user));
             }
             $this->failure($pending['account_id']);
-            $error = 'That code is not right, or was already used. Wait for the next code and try again.';
+            $error = Lang::t('second.err');
         }
         echo View::render('second_factor', [
             'error' => $error,
@@ -180,11 +181,11 @@ final class SignInController
         Session::checkCsrf($_POST['csrf'] ?? null);
         $account = $this->setupAccount();
         if (!Totp::verify($account['id'], (string) ($_POST['code'] ?? ''))) {
-            $_SESSION['setup_error'] = 'That code is not right. Check the time on your phone and try the next code.';
+            $_SESSION['setup_error'] = Lang::t('setup.err.code');
             Router::redirect('/security/setup');
         }
         unset($_SESSION['totp_setup'][$account['id']]);
-        Router::redirect($this->factorAdded($account, 'authenticator app'));
+        Router::redirect($this->factorAdded($account, 'app'));
     }
 
     public function passkeyRegisterOptions(): void
@@ -226,18 +227,18 @@ final class SignInController
             $p->execute([$account['person_id']]);
             $person = $p->fetch();
             // Tell the person on their phone, so a SIM-swap attacker cannot add a factor silently.
-            Sms::send($person['phone'], "A new {$what} was added to your Nigeria ID sign-in. If this was not you, visit an enrolment centre at once.");
+            Sms::send($person['phone'], Lang::t('sms.factor_added', ['what' => Lang::t('factor.' . $what)]));
             Ledger::append('SIGN_IN_FACTOR_ADDED', $person['home_node'], ['kind' => $what, 'account' => $account['id']], $person['nin']);
             Auth::raiseLevel(2);
-            Session::flash("Your {$what} is set up. You can now see your full record.");
+            Session::flash(Lang::t('setup.done.citizen', ['what' => Lang::t('factor.' . $what)]));
             return '/me';
         }
         if (Auth::pending('setup')) {
             $user = Auth::complete($account['id'], 3);
-            Session::flash("Your {$what} is set up. You will need it every time you sign in.");
+            Session::flash('Your ' . Lang::t('factor.' . $what, [], 'en') . ' is set up. You will need it every time you sign in.');
             return Auth::home($user);
         }
-        Session::flash("Your {$what} is set up.");
+        Session::flash(Lang::t('setup.done.citizen', ['what' => Lang::t('factor.' . $what)]));
         return '/security/setup';
     }
 
@@ -248,7 +249,7 @@ final class SignInController
         $s->execute([$person['id']]);
         if ($a = $s->fetch()) {
             if (!$a['active'] || ($a['locked_until'] !== null && strtotime($a['locked_until']) > time())) {
-                throw new \InvalidArgumentException('Sign-in is paused for this record after too many failed attempts. Try again in 15 minutes.');
+                throw new \InvalidArgumentException(Lang::t('signin.err.paused'));
             }
             return $a;
         }

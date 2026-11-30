@@ -20,6 +20,7 @@ use Cis\Web\SecurityController;
 use Cis\Web\MeController;
 use Cis\Web\PublicController;
 use Cis\Web\SignInController;
+use Cis\Web\StatsController;
 use Cis\Web\RegistrarController;
 use Cis\Web\Router;
 use Cis\Web\Session;
@@ -31,6 +32,7 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
 
 Session::start();
+Cis\Core\Lang::fromRequest();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $isApi = str_starts_with($path, '/api/');
@@ -121,6 +123,11 @@ $router->get('/court', fn () => $security->court());
 $router->post('/court', fn () => $security->court());
 $router->get('/me/redress', fn () => $me->redress());
 $router->post('/me/redress', fn () => $me->redress());
+
+// Public anonymous statistics.
+$stats = new StatsController();
+$router->get('/stats', fn () => $stats->dashboard());
+$router->get('/stats/data.csv', fn () => $stats->csv());
 
 // Basic phones and pilot tools.
 $router->post('/api/ussd', fn () => $public->ussd());

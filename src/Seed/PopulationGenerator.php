@@ -71,19 +71,28 @@ final class PopulationGenerator
 
         $members = [];
         $roll = $this->rng->getInt(1, 100);
-        if ($roll <= 18) {                       // one adult living alone
-            $members[] = $this->person($territory, $tradition, $lastName, $this->pick(['M', 'F']), 18, 85, $address);
+        if ($roll <= 22) {
+            // One adult living alone: young adults, widows and widowers, older people.
+            $age = $this->weighted(['18-29' => 45, '30-44' => 25, '45-59' => 15, '60-84' => 15]);
+            [$lo, $hi] = array_map('intval', explode('-', (string) $age));
+            $members[] = $this->person($territory, $tradition, $lastName, $this->pick(['M', 'F']), $lo, $hi, $address);
             return $members;
         }
-        $father = $this->person($territory, $tradition, $lastName, 'M', 24, 70, $address);
-        $mother = $this->person($territory, $tradition, $lastName, 'F', 20, min(65, $this->age($father) + 2), $address);
+        // A couple: ages weighted towards younger families, wife usually 0-8 years younger.
+        $band = $this->weighted(['24-34' => 40, '35-44' => 30, '45-54' => 18, '55-72' => 12]);
+        [$lo, $hi] = array_map('intval', explode('-', (string) $band));
+        $father = $this->person($territory, $tradition, $lastName, 'M', $lo, $hi, $address);
+        $gap = $this->rng->getInt(0, 8);
+        $motherAge = max(20, $this->age($father) - $gap);
+        $mother = $this->person($territory, $tradition, $lastName, 'F', $motherAge, $motherAge, $address);
         $members[] = $father;
         $members[] = $mother;
         $youngestParent = min($this->age($father), $this->age($mother));
-        $children = $this->weighted([0 => 12, 1 => 18, 2 => 24, 3 => 20, 4 => 14, 5 => 8, 6 => 4]);
+        // Children still at home are 0-17; 19, not 18, because birthdays fall anywhere in the year.
+        $maxChildAge = max(0, min(17, $youngestParent - 19));
+        $children = $youngestParent > 50 ? $this->weighted([0 => 60, 1 => 25, 2 => 15]) : $this->weighted([0 => 10, 1 => 16, 2 => 24, 3 => 22, 4 => 15, 5 => 9, 6 => 4]);
         for ($i = 0; $i < $children; $i++) {
-            $maxAge = max(0, min(30, $youngestParent - 19)); // 19, not 18: birthdays fall anywhere in the year
-            $child = $this->person($territory, $tradition, $lastName, $this->pick(['M', 'F']), 0, $maxAge, $address);
+            $child = $this->person($territory, $tradition, $lastName, $this->pick(['M', 'F']), 0, $maxChildAge, $address);
             $child['father_nin'] = $father['nin'];
             $child['mother_nin'] = $mother['nin'];
             $members[] = $child;
@@ -198,7 +207,12 @@ final class PopulationGenerator
                     'wrong_dob' => $row['date_of_birth'] = $this->shiftDate($row['date_of_birth']),
                     'other_phone' => $row['phone'] = $this->phone(),
                 };
-                $this->truth[] = ['kind' => 'BVN_MISMATCH', 'nin' => $p['nin'], 'related_nin' => '', 'field' => $field, 'detail' => $kind];
+                // Only count it if something really changed (swapping the two m's of "Mohammed",
+                // or the names of "Garba Garba", leaves the record identical).
+                if ($row['first_name'] !== $p['first_name'] || $row['last_name'] !== $p['last_name']
+                    || $row['date_of_birth'] !== $p['date_of_birth'] || $row['phone'] !== $p['phone']) {
+                    $this->truth[] = ['kind' => 'BVN_MISMATCH', 'nin' => $p['nin'], 'related_nin' => '', 'field' => $field, 'detail' => $kind];
+                }
             }
             $rows[] = $row;
         }

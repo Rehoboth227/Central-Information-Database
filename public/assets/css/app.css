@@ -148,3 +148,32 @@ dd.alert { color: var(--bad); font-weight: 700; }
 .inline-form input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 120px; background: var(--surface); color: var(--text); }
 .inline-form button.secondary { min-height: 36px; padding: 4px 12px; }
 blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--muted); }
+
+/* Step 5: statistics */
+.kpis { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+table.bars { width: 100%; border-collapse: collapse; }
+table.bars th[scope=row] { font-weight: 400; white-space: nowrap; padding-right: 12px; width: 1%; }
+table.bars td { padding: 5px 0 5px 8px; }
+.bar-cell { width: 60%; }
+svg.bar { display: block; width: 100%; height: 14px; }
+svg.bar rect { fill: var(--brand); }
+svg.bar.muted rect { fill: var(--line); }
+svg.bar.m rect { fill: #2f6db5; }
+svg.bar.f rect { fill: #b5512f; }
+@media (prefers-color-scheme: dark) { svg.bar.m rect { fill: #7fb0ea; } svg.bar.f rect { fill: #eb9a7c; } }
+table.pyramid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.pyramid th, table.pyramid td { padding: 2px 4px; border: 0; font-size: 13px; }
+table.pyramid th[scope=row] { width: 56px; text-align: center; font-weight: 400; color: var(--muted); }
+table.pyramid td { display: table-cell; }
+table.pyramid td > * { vertical-align: middle; }
+table.pyramid td.left { text-align: right; }
+table.pyramid td svg.bar { display: inline-block; width: calc(100% - 56px); }
+.num-label { display: inline-block; width: 46px; font-variant-numeric: tabular-nums; color: var(--muted); padding: 0 4px; }
+td.left .num-label { text-align: right; }
+.method { margin-top: 24px; }
+.langbar { background: var(--surface); border-bottom: 1px solid var(--line); font-size: 14px; }
+.langbar .wrap { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 6px; padding-bottom: 6px; }
+.langbar a { text-decoration: none; }
+.langbar a[aria-current] { font-weight: 700; text-decoration: underline; }
+
+section + .grid, section + .grid.two { margin-top: 24px; }

@@ -6,6 +6,7 @@ namespace Cis\Web;
 use Cis\Auth\Sms;
 use Cis\Core\Database;
 use Cis\Core\Env;
+use Cis\Core\Lang;
 use Cis\Core\Nodes;
 use Cis\Credential\IdCredential;
 
@@ -52,41 +53,50 @@ final class PublicController
         header('Content-Type: text/plain; charset=utf-8');
         $phone = preg_replace('/[^+0-9]/', '', (string) ($_POST['phoneNumber'] ?? '')) ?? '';
         $steps = ($_POST['text'] ?? '') === '' ? [] : explode('*', (string) $_POST['text']);
-        echo $this->menu($phone, $steps);
+        echo Sms::gsm7($this->menu($phone, $steps));
     }
 
     private function menu(string $phone, array $s): string
     {
+        // "9*N*..." picks a language for the rest of the session.
+        if (($s[0] ?? null) === '9') {
+            if (!isset($s[1])) {
+                return 'CON ' . Lang::t('ussd.lang_menu');
+            }
+            $lang = Lang::SUPPORTED[(int) $s[1] - 1] ?? null;
+            if ($lang === null) {
+                return 'END ' . Lang::t('ussd.invalid');
+            }
+            Lang::set($lang);
+            $s = array_slice($s, 2);
+        }
         $db = Database::get('identity');
         if ($s === []) {
-            return "CON Nigeria ID\n1. Check enrolment status\n2. Get my NIN by SMS\n3. Who viewed my record";
+            return 'CON ' . Lang::t('ussd.menu');
         }
         switch ($s[0]) {
             case '1':
                 if (!isset($s[1])) {
-                    return "CON Where did you enrol?\n1. Lagos\n2. Osun\n3. FCT";
+                    return 'CON ' . Lang::t('ussd.where');
                 }
                 $node = Nodes::TERRITORIES[(int) $s[1] - 1] ?? null;
                 if ($node === null) {
-                    return 'END Invalid choice.';
+                    return 'END ' . Lang::t('ussd.invalid');
                 }
                 if (!isset($s[2])) {
-                    return 'CON Enter the 8 characters after ENR-' . strtoupper($node) . '- on your slip';
+                    return 'CON ' . Lang::t('ussd.enter_ref', ['prefix' => 'ENR-' . strtoupper($node) . '-']);
                 }
                 $ref = 'ENR-' . strtoupper($node) . '-' . strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $s[2]) ?? '');
                 $p = Database::node($node)->prepare('SELECT status FROM enrolment_packets WHERE reference = ?');
                 $p->execute([$ref]);
-                return 'END ' . match ($p->fetchColumn()) {
-                    'RECEIVED', 'PROCESSING' => "{$ref}: received, being checked. Your NIN will come by SMS.",
-                    'ACCEPTED' => "{$ref}: NIN issued. Choose 2 from the main menu to get it by SMS.",
-                    'DUPLICATE' => "{$ref}: you already have a NIN. Choose 2 from the main menu to get it.",
-                    'REJECTED' => "{$ref}: details could not be accepted. Please visit the centre.",
-                    default => "{$ref}: not found yet. Kits upload when they reach a network; try again later.",
+                $key = match ($p->fetchColumn()) {
+                    'RECEIVED', 'PROCESSING' => 'received', 'ACCEPTED' => 'accepted', 'DUPLICATE' => 'duplicate', 'REJECTED' => 'rejected', default => 'unknown',
                 };
+                return 'END ' . Lang::t('ussd.st.' . $key, ['ref' => $ref]);
             case '2':
             case '3':
                 if (!isset($s[1])) {
-                    return 'CON Enter your date of birth as DDMMYYYY';
+                    return 'CON ' . Lang::t('ussd.dob');
                 }
                 $dob = preg_match('/^(\d{2})(\d{2})(\d{4})$/', $s[1], $m) ? "{$m[3]}-{$m[2]}-{$m[1]}" : null;
                 $person = null;
@@ -96,20 +106,20 @@ final class PublicController
                     $person = $q->fetch();
                 }
                 if ($person && $s[0] === '2') {
-                    Sms::send($phone, "Nigeria ID: {$person['first_name']}, your NIN is {$person['nin']}. Keep it private.");
+                    Sms::send($phone, Lang::t('sms.nin', ['name' => $person['first_name'], 'nin' => $person['nin']]));
                 } elseif ($person) {
                     $q = $db->prepare("SELECT coalesce(actor_agency, initcap(replace(actor_role, '_', ' '))) AS who, count(*) AS n
                                        FROM access_log WHERE subject_person = ? AND at > now() - interval '30 days' GROUP BY 1 ORDER BY 2 DESC LIMIT 3");
                     $q->execute([$person['id']]);
                     $rows = $q->fetchAll();
                     Sms::send($phone, $rows
-                        ? 'Nigeria ID: in the last 30 days your record was viewed by ' . implode('; ', array_map(fn ($r) => "{$r['who']} ({$r['n']})", $rows)) . '. Full list in the citizen portal.'
-                        : 'Nigeria ID: nobody viewed your record in the last 30 days.');
+                        ? Lang::t('sms.views', ['list' => implode('; ', array_map(fn ($r) => "{$r['who']} ({$r['n']})", $rows))])
+                        : Lang::t('sms.no_views'));
                 }
                 // Same answer either way, so the menu does not reveal whether a record exists.
-                return 'END If your details match our record, we have sent you an SMS.';
+                return 'END ' . Lang::t('ussd.sent');
         }
-        return 'END Invalid choice.';
+        return 'END ' . Lang::t('ussd.invalid');
     }
 
     public function smsInbox(): void

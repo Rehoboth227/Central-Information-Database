@@ -55,7 +55,7 @@ return [
             foreach (['first_name', 'last_name', 'date_of_birth', 'phone'] as $f) {
                 $differs = $differs || $nimc[$f] !== $bvn[$t['nin']][$f];
             }
-            check($differs || $t['detail'] === 'swapped_names' && $nimc['first_name'] === $nimc['last_name'], "no visible difference for {$t['nin']}");
+            check($differs, "no visible difference for {$t['nin']}");
         }
         check($mismatches > 0, 'no mismatches injected');
     },

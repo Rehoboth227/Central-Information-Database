@@ -149,7 +149,7 @@ final class SecurityService
     public static function submitRedress(string $nin, string $statement, string $justiceRef): void
     {
         if (mb_strlen(trim($statement)) < 20) {
-            throw new \InvalidArgumentException('Explain what happened and how the case was resolved (at least 20 characters).');
+            throw new \InvalidArgumentException(\Cis\Core\Lang::t('redress.err.short'));
         }
         Database::get('security')->prepare('INSERT INTO redress_requests (nin, statement, justice_reference) VALUES (?, ?, ?)')
             ->execute([$nin, trim($statement), trim($justiceRef) ?: null]);

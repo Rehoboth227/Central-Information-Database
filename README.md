@@ -16,7 +16,7 @@ Design brief (research, decisions, standards, rollout): see `docs/architecture.m
 | 2 | Identity: offline enrolment, NIN/BVN import, mismatch queue, duplicate detection | Done |
 | 3 | Citizen portal, access log, signed QR ID, offline verification, strong sign-in, USSD | Done |
 | 4 | Doctor emergency view, court-referenced security lookups, travel flags | Done |
-| 5 | Anonymised statistics, Hausa / Yoruba / Igbo / Pidgin translations | Next |
+| 5 | Anonymised statistics, Hausa / Yoruba / Igbo / Pidgin translations | Done |
 
 ## Stack
 
@@ -68,6 +68,12 @@ php bin/dedupe.php
 
 ```bash
 php bin/score.php
+```
+
+Publish the anonymous statistics (run it on a schedule, for example nightly):
+
+```bash
+php bin/stats.php
 ```
 
 Create demo registrar accounts (passwords are written to `storage/demo-accounts.txt`):
@@ -255,6 +261,37 @@ court grants it, every flag in force on them is lifted.
 
 Database rules back this up: a flag or sealed-log entry cannot be stored without an existing court
 order, and the sealed log cannot be changed or deleted.
+
+## Step 5: national statistics and languages
+
+**Statistics** (`/stats`, public). `bin/stats.php` counts people from the identity and health
+databases and writes only totals to the statistics database: by territory and LGA, sex, age
+(a population pyramid), religion (only people who agreed to be counted), income, genotype, blood
+group, and the share of adults with a verified bank link. It is the only place where religion and
+income are decrypted, and only to be counted. Each published snapshot is fingerprinted on the ledger.
+
+The small-group rule (`src/Stats/Suppression.php`): every total under 10 is merged into a
+"small groups combined" figure; if that figure would itself be under 10, or would hold one hidden
+group that could be worked out by subtraction, the next smallest group joins it. The statistics
+database refuses to store any total under 10. At LGA level only two age groups are published, so
+small LGAs do not lose more figures than necessary.
+
+The data can be downloaded as SDMX-CSV (`/stats/data.csv`), the format statistics offices exchange.
+
+**Languages.** Citizen pages, sign-in messages, SMS and USSD menus are in English, Hausa, Yoruba,
+Igbo and Nigerian Pidgin (`lang/*.json`). The language is chosen with the bar at the top of each
+citizen page (remembered in a cookie), or from the browser's language; USSD has option 9.
+Officer screens stay in English.
+
+> The Hausa, Yoruba, Igbo and Pidgin texts are **drafts written with AI assistance**. Each file says
+> so in its `_meta` block. They must be reviewed and corrected by native speakers (ideally with the
+> National Language Centre or the language departments of Nigerian universities) before public use.
+
+SMS and USSD go to basic phones, which show only the GSM-7 alphabet. Those texts are written with
+plain letters, and the gateway also converts any accented letters in names (ọ→o, ẹ→e, ṣ→s, ɓ→b,
+ƙ→k, ₦→N) so a message never switches to Unicode, which would halve its length. Tests check every
+language: same keys as English, same placeholders, nothing missing, and every USSD screen and SMS
+within GSM-7 and the length limits.
 
 ## Synthetic data
 

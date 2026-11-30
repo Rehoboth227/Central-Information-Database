@@ -5,6 +5,7 @@ namespace Cis\Auth;
 
 use Cis\Core\Database;
 use Cis\Core\Env;
+use Cis\Core\Lang;
 
 /**
  * Six-digit one-time codes sent by SMS. Codes expire after 5 minutes, allow 5 attempts,
@@ -24,7 +25,7 @@ final class Otp
         $recent = $db->prepare("SELECT count(*) FROM otp_challenges WHERE person_id = ? AND created_at > now() - interval '15 minutes'");
         $recent->execute([$personId]);
         if ((int) $recent->fetchColumn() >= self::MAX_PER_WINDOW) {
-            throw new \InvalidArgumentException('Too many codes requested. Wait 15 minutes and try again.');
+            throw new \InvalidArgumentException(Lang::t('otp.err.too_many'));
         }
         $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
         $id = $db->query('SELECT gen_random_uuid()')->fetchColumn();
@@ -43,12 +44,12 @@ final class Otp
             $stmt->execute([$challengeId, $purpose]);
             $c = $stmt->fetch();
             if (!$c || $c['used_at'] !== null || $c['expired'] || $c['attempts'] >= self::MAX_ATTEMPTS) {
-                throw new \InvalidArgumentException('This code has expired. Request a new one.');
+                throw new \InvalidArgumentException(Lang::t('otp.err.expired'));
             }
             if (!hash_equals($c['code_hash'], self::hash($challengeId, trim($code)))) {
                 $db->prepare('UPDATE otp_challenges SET attempts = attempts + 1 WHERE id = ?')->execute([$challengeId]);
                 $db->commit();
-                throw new \InvalidArgumentException('That code is not right. Check the SMS and try again.');
+                throw new \InvalidArgumentException(Lang::t('otp.err.wrong'));
             }
             $db->prepare('UPDATE otp_challenges SET used_at = now() WHERE id = ?')->execute([$challengeId]);
             $db->commit();

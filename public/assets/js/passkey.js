@@ -54,7 +54,7 @@
   document.querySelectorAll('[data-passkey]').forEach((button) => {
     if (!window.PublicKeyCredential) {
       button.disabled = true;
-      show('This browser does not support passkeys. Use an authenticator app instead.');
+      show(msg && msg.dataset.unsupported ? msg.dataset.unsupported : 'This browser does not support passkeys. Use an authenticator app instead.');
       return;
     }
     button.addEventListener('click', async () => {
@@ -62,7 +62,7 @@
       try {
         await (button.dataset.passkey === 'register' ? register(button) : login());
       } catch (e) {
-        show(e.name === 'NotAllowedError' ? 'The passkey request was cancelled or timed out.' : e.message);
+        show(e.name === 'NotAllowedError' ? (msg.dataset.cancelled || 'The passkey request was cancelled or timed out.') : e.message);
         button.disabled = false;
       }
     });

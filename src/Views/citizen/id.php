@@ -1,36 +1,36 @@
 <?php /** @var ?string $token @var ?array $claims @var ?string $error */
 $s = $claims['vc']['credentialSubject'] ?? null;
 ?>
-<p><a href="/me">← Your record</a></p>
-<h1>Digital ID card</h1>
-<p class="lead">A card with a QR code signed by the identity service. Banks, hospitals and officers can check it with no internet.</p>
+<p><a href="/me"><?= $t('id.back') ?></a></p>
+<h1><?= $t('id.title') ?></h1>
+<p class="lead"><?= $t('id.lead') ?></p>
 <?php if ($error): ?><p class="banner bad" role="alert"><?= $e($error) ?></p><?php endif; ?>
 
 <?php if ($token): ?>
-  <article class="idcard" aria-label="Digital ID card">
-    <header><strong>FEDERAL REPUBLIC OF NIGERIA</strong><span>National Identity · Pilot</span></header>
+  <article class="idcard" aria-label="<?= $t('id.title') ?>">
+    <header><strong><?= $t('id.country') ?></strong><span><?= $t('id.kind') ?></span></header>
     <div class="idbody">
       <dl>
-        <dt>Surname</dt><dd><?= $e(strtoupper($s['family_name'])) ?></dd>
-        <dt>Given names</dt><dd><?= $e(trim($s['given_name'] . ' ' . ($s['middle_name'] ?? ''))) ?></dd>
-        <dt>Date of birth</dt><dd><?= $e($s['birthdate']) ?></dd>
-        <dt>Sex</dt><dd><?= $e($s['sex']) ?></dd>
-        <dt>NIN</dt><dd class="mono"><?= $e($s['nin']) ?></dd>
-        <dt>Valid until</dt><dd><?= $e(gmdate('Y-m-d', $claims['exp'])) ?></dd>
+        <dt><?= $t('id.surname') ?></dt><dd><?= $e(strtoupper($s['family_name'])) ?></dd>
+        <dt><?= $t('id.given') ?></dt><dd><?= $e(trim($s['given_name'] . ' ' . ($s['middle_name'] ?? ''))) ?></dd>
+        <dt><?= $t('id.dob') ?></dt><dd><?= $e($s['birthdate']) ?></dd>
+        <dt><?= $t('id.sex') ?></dt><dd><?= $e($s['sex']) ?></dd>
+        <dt><?= $t('id.nin') ?></dt><dd class="mono"><?= $e($s['nin']) ?></dd>
+        <dt><?= $t('id.valid') ?></dt><dd><?= $e(gmdate('Y-m-d', $claims['exp'])) ?></dd>
       </dl>
-      <div class="qr" data-qr="<?= $e($token) ?>" data-qr-level="L" role="img" aria-label="Signed QR code"></div>
+      <div class="qr" data-qr="<?= $e($token) ?>" data-qr-level="L" role="img" aria-label="<?= $t('id.qr_label') ?>"></div>
     </div>
   </article>
-  <p class="row"><button type="button" class="primary" id="print-card">Print or save as PDF</button></p>
-  <details><summary>Copy the code as text</summary><textarea readonly rows="5" class="mono token"><?= $e($token) ?></textarea></details>
-  <p class="hint">Getting a new card cancels earlier ones. Anyone can check this card at <a href="/verify/">/verify</a>.</p>
+  <p class="row"><button type="button" class="primary" id="print-card"><?= $t('id.print') ?></button></p>
+  <details><summary><?= $t('id.copy') ?></summary><textarea readonly rows="5" class="mono token"><?= $e($token) ?></textarea></details>
+  <p class="hint"><?= $t('id.note') ?></p>
   <script src="/assets/vendor/qrcode-generator-1.4.4.js" defer></script>
   <script src="/assets/js/qr.js" defer></script>
   <script src="/assets/js/print.js" defer></script>
 <?php else: ?>
   <form method="post" class="form">
     <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
-    <button class="primary">Get my digital ID card</button>
+    <button class="primary"><?= $t('id.get') ?></button>
   </form>
-  <p class="hint">Valid for one year. Getting a new card cancels earlier ones.</p>
+  <p class="hint"><?= $t('id.get_note') ?></p>
 <?php endif; ?>
