@@ -26,8 +26,8 @@ button{font:700 16px Montserrat,Arial,sans-serif;min-height:48px;border-radius:4
 <button type="button" id="save">Save picture</button><p id="msg" role="status"></p></aside>
 <div id="stage"><div id="view"></div><p id="size"></p></div></main>
 <script>${L.js()}</script><script>{
-const $=i=>document.getElementById(i),KINDS=['thumbnail','reel','scripture','heard','reflection','story','lower','endscreen'],FIELDS=['sphere','headline','reference','when','name','role'];
-const HINT={thumbnail:'Five words at most.',reel:'Five words at most.',scripture:'Quote the passage exactly.',heard:'The convenor’s own words for what was heard.',reflection:'One thought, in everyday words.',story:'The video’s title.',endscreen:'Two or three words.'};
+const $=i=>document.getElementById(i),KINDS=['thumbnail','reel','scripture','heard','reflection','intro','story','lower','endscreen'],FIELDS=['sphere','headline','reference','when','name','role'];
+const HINT={thumbnail:'Five words at most.',reel:'Five words at most.',scripture:'Quote the passage exactly.',heard:'The convenor’s own words for what was heard.',reflection:'One thought, in everyday words.',intro:'One sentence on what The Herald is.',story:'The video’s title.',endscreen:'Two or three words.'};
 const LABEL={scripture:['Scripture','Reference and translation'],heard:['What was heard','Date and place'],reflection:['Reflection','Name and episode']};
 let st={kind:'thumbnail',d:{}},photo={zoom:1,px:50,py:50},view=null;for(const k of KINDS)st.d[k]={...Herald.SAMPLE[k]};
 const KEY='herald-cover-maker';const load=s=>{if(s&&KINDS.includes(s.kind)){st.kind=s.kind;for(const k of KINDS)Object.assign(st.d[k],s.d?.[k])}};
