@@ -12,6 +12,7 @@ Start with **The-Herald-Brand-Guidelines.pdf**, then open **tools/herald-cover-m
 | Intro animation | `motion/herald-intro-16x9.mp4` or `motion/herald-intro-9x16.mp4` |
 | Introduction film, with voice | `video/herald-introduction-9x16.mp4` (reels, Shorts, status) or `video/herald-introduction-16x9.mp4` (YouTube) |
 | Introduction card | `templates/cards/herald-introduction-card.png`, editable in the cover maker |
+| New Year 2027 cards | `templates/cards/herald-new-year-2027-post.png` (feeds), `templates/cards/herald-new-year-2027-story.png` (status, stories) |
 | Name strip over video | `motion/herald-lower-third-blank.mov` (type the name on top), or the cover maker for a still one |
 | Trumpet call alone | `motion/herald-call.wav` |
 | Bios, titles, descriptions, episode outline | `copy/herald-copy-pack.md` |
